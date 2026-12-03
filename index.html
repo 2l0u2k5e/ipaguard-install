@@ -69,6 +69,8 @@
   .btn.is-quiet:active { box-shadow: 0 0 0 2px var(--ink) inset, 0 1px 0 var(--ink); }
   :focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
 
+  .config-error { padding: 0.8rem 1rem; border-radius: 10px; border: 2px solid var(--accent); background: #fff3ee; color: var(--accent-deep); font-weight: 600; }
+  .config-error[hidden] { display: none; }
   details.peek { margin-top: 1.25rem; max-width: 36rem; }
   details.peek summary { cursor: pointer; color: var(--ink-soft); font-size: 0.9375rem; }
   details.peek textarea { display: block; width: 100%; height: 7rem; margin: 0.6rem 0; padding: 0.75rem; border: 1px solid var(--rule); border-radius: 8px; background: var(--card); color: var(--ink-soft); font: 0.75rem/1.5 var(--font-mono); resize: vertical; }
@@ -136,6 +138,7 @@
         <div>
           <h2>复制安装命令</h2>
           <p>点下面的按钮，安装命令就复制好了。看到「复制成功」再做下一步。</p>
+          <p class="config-error" id="config-error" role="alert" hidden>安装命令没能准备好：下载链接没有配置好，或者网络不通。请刷新页面再试，还不行就联系发给你这个页面的人。</p>
           <button class="btn" type="button" data-copy>复制安装命令</button>
           <details class="peek">
             <summary>按钮没反应？点这里手动复制</summary>
@@ -220,22 +223,47 @@
 <script>
 (function () {
   "use strict";
-  var DMG_LINK = "https://yshj-ftp.7hg16.com/share/W4WVrBQT";
+  // 下载链接有两种来源：
+  //   单文件版：生成时直接写在 EMBEDDED_LINK 里；
+  //   网站版：EMBEDDED_LINK 为空，改从同目录的 CONFIG_FILE（config.js）读，换安装包只改那个文件。
+  var EMBEDDED_LINK = "";
+  var CONFIG_FILE = "config.js";
   var SCRIPT_GZ_B64 = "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";
   var TOAST_MS = 2000;
   var APP_NAME = "签名包健康检测";   // 传给安装脚本，让它在下载之前就先退出正在运行的旧版本
-  var COMMAND = "echo '" + SCRIPT_GZ_B64 + "' | base64 -D | gunzip | bash -s -- '" + DMG_LINK + "' '" + APP_NAME + "'";
+  // 链接会被放进终端命令的单引号里，所以不允许引号、空格等字符（和生成脚本的检查一致）
+  var LINK_PATTERN = /^https?:\/\/[A-Za-z0-9._~:\/?#@!$&()*+,;=%-]+$/;
+  var COMMAND = "";
 
   var commandBox = document.getElementById("command-text");
+  var configError = document.getElementById("config-error");
   var toast = document.getElementById("toast");
   var toastMark = document.getElementById("toast-mark");
   var toastText = document.getElementById("toast-text");
   var toastTimer = 0;
-  commandBox.value = COMMAND;
 
-  function showToast(isOk) {
+  function useLink(link) {
+    if (typeof link !== "string" || !LINK_PATTERN.test(link)) {
+      configError.hidden = false;
+      return;
+    }
+    COMMAND = "echo '" + SCRIPT_GZ_B64 + "' | base64 -D | gunzip | bash -s -- '" + link + "' '" + APP_NAME + "'";
+    commandBox.value = COMMAND;
+  }
+
+  function loadConfig() {
+    var script = document.createElement("script");
+    script.src = CONFIG_FILE + "?t=" + Date.now();   // 带时间戳，改完链接后不会读到旧的缓存
+    script.onload = function () { useLink(window.INSTALL_DOWNLOAD_LINK); };
+    script.onerror = function () { useLink(null); };
+    document.head.appendChild(script);
+  }
+
+  if (CONFIG_FILE) { loadConfig(); } else { useLink(EMBEDDED_LINK); }
+
+  function showToast(isOk, failText) {
     toastMark.textContent = isOk ? "✓" : "!";
-    toastText.textContent = isOk ? "复制成功" : "复制失败，请手动复制";
+    toastText.textContent = isOk ? "复制成功" : (failText || "复制失败，请手动复制");
     toast.classList.toggle("is-bad", !isOk);
     toast.classList.add("is-on");
     window.clearTimeout(toastTimer);
@@ -258,6 +286,7 @@
   }
 
   function copyCommand() {
+    if (!COMMAND) { showToast(false, "安装命令还没准备好"); return; }
     if (navigator.clipboard && window.isSecureContext) {
       navigator.clipboard.writeText(COMMAND).then(
         function () { showToast(true); },
